@@ -46,13 +46,14 @@ date_updated: 2026-11-29T00:00:00.000Z
 
 ### 2. 改於 NoLauncher 右上角實作齒輪下拉選單
 
-因此改把高頻率但不需要佔據桌面格位的控制項，全部集中到 `NoLauncher` 右上角齒輪（⚙）點擊後向下展開的 `DropdownMenu` 中：
+因此改把高頻率但不需要佔據桌面格位的控制項，全部集中到 `NoLauncher` 右上角齒輪（⚙）點擊後向下展開的 `DropdownMenu` 中（選單寬度加大至 `310.dp`，標題 `19 sp`、按鈕 `17–19 sp`、選單項目文字放大至 `20 sp` 以符合電子紙遠距閱讀清晰度）：
 
 - **即時字體調整區（置於選單最上方）**：
   - 提供 `A-` / `預設(20)` / `A+` 微調按鈕（範圍 `14`–`26 sp`），以及 `16` / `20` / `22` / `24` 四顆快速切換鈕。
   - 點擊後**無需重開機或關閉選單**，主畫面文字大小立即變化並寫入 `SharedPreferences`（`font_size_sp`）。
 - **工具與系統設定整合入口**：
   - **開啟 Magisk**：直接啟動 `com.topjohnwu.magisk`。
+  - **懸浮球開關**：直接啟動墨案懸浮球設定頁面（`com.moan.floatball`）切換開關或自訂手勢。
   - **momoBOOK 裝置設定**：直接啟動墨案原廠設定（`com.moan.setting`）。
   - **Android 系統設定**：呼叫標準 `Settings.ACTION_SETTINGS`。
   - **系統顯示與字體大小**：呼叫 `Settings.ACTION_DISPLAY_SETTINGS`，需要調整全域系統字體縮放比例時一鍵直達。
@@ -67,18 +68,19 @@ date_updated: 2026-11-29T00:00:00.000Z
 ### 1. 預設隱藏重複／維護類圖示
 
 既然右上角齒輪下拉選單與系統控制中心都已經有設定入口，主畫面格位就應該只留給日常會點開的閱讀器與工具：
-- 在 `NoLauncher.kt` 中透過版本化初始化旗標（`KEY_DEFAULTS_VER = 2`），首次升級或安裝時自動將以下四個套件加入隱藏清單（不覆蓋後續使用者手動取消隱藏的偏好）：
+- 在 `NoLauncher.kt` 中透過版本化初始化旗標（`KEY_DEFAULTS_VER = 3`），首次升級或安裝時自動將以下五個套件加入隱藏清單（不覆蓋後續使用者手動取消隱藏的偏好）：
   - `com.android.settings`（Android 系統設定）
   - `com.moan.setting`（momoBOOK 裝置設定）
   - `com.android.traceur`（`userdebug` 模式出現的系統追蹤）
   - `com.topjohnwu.magisk`（Magisk）
-- 如上圖所示，目前首頁只乾淨呈現 `EinkBro`、`Google Play 商店`、`momoBOOK Reader`、`懸浮球`、`質感檔案` 共 5 個圖示。
+  - `com.moan.floatball`（懸浮球）
+- 如上圖所示，目前首頁只乾淨呈現 `EinkBro`、`Google Play 商店`、`momoBOOK Reader`、`質感檔案` 共 4 個圖示。
 
 ### 2. 長按四合一管理選單（避免誤觸解除安裝）
 
 原版 `NoLauncher` 長按 App 會直接進入系統解除安裝確認畫面，相當容易誤觸。客製版改為跳出電子紙白底管理視窗，包含四個動作：
 - **置頂到前排（★）**：將常用書城或閱讀 App 固定排在最前面（例如 Kobo、博客來、HyRead）。
-- **從首頁隱藏**：隱藏不常用但不需刪除的工具（如 `懸浮球` 或原廠 `momoBOOK Reader`）。
+- **從首頁隱藏**：隱藏不常用但不需刪除的工具（如原廠 `momoBOOK Reader`）。
 - **應用程式資訊**：快速跳轉 Android App 權限與快取管理頁面。
 - **解除安裝**：確認需要移除時再由此進入。
 

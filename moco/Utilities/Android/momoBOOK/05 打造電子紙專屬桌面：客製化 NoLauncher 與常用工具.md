@@ -68,7 +68,7 @@ adb shell cmd package set-home-activity com.saranomy.nolauncher/.NoLauncher
 
 ### 建議使用與整理方式
 - **登入 Play 商店下載書城**：可直接安裝 **Kobo Books、博客來電子書、HyRead、Pubu** 等常用書城；若有本地看書或漫畫需求，亦可安裝 **KOReader** 或 **Mihon**。
-- **整理主畫面**：在 `NoLauncher` 首頁**長按**圖示，將常用的書城「置頂到前排」，並把不需要在桌面出現的「懸浮球」、「系統追蹤」或重複的系統設定圖示「從首頁隱藏」。
+- **整理主畫面**：在 `NoLauncher` 首頁**長按**圖示，將常用的書城「置頂到前排」，或將不想留在桌面的 App（如原廠「momoBOOK Reader」或臨時工具）選擇「從首頁隱藏」（系統設定、Magisk 與懸浮球預設已收進右上角齒輪選單）。
 
 ---
 
