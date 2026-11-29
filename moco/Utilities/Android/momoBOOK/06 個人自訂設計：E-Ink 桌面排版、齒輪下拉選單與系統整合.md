@@ -1,6 +1,6 @@
 ---
 title: 個人自訂設計：E-Ink 桌面排版、齒輪下拉選單與系統整合
-description: 獨立說明 momoBOOK NoLauncher 的個人化客製細節，包含 20sp 高對比 3x4 方格、右上角齒輪下拉字體調整選單、系統控制中心限制取捨與實機畫面展示
+description: 獨立說明 momoBOOK NoLauncher 的個人化客製細節，包含高對比 3x4 方格、右上角齒輪下拉字體調整選單、系統控制中心限制取捨與實機畫面展示
 tags:
   - Android
   - momoBOOK
@@ -11,7 +11,7 @@ tags:
 sidebar_position: 60
 sidebar_label: 06 個人自訂：桌面、齒輪選單與字體調整
 date_created: 2026-11-29T00:00:00.000Z
-date_updated: 2026-11-29T00:00:00.000Z
+date_updated: 2026-11-29T10:02:00.000Z
 ---
 
 # 個人自訂設計：E-Ink 桌面排版、齒輪下拉選單與系統整合
@@ -20,14 +20,14 @@ date_updated: 2026-11-29T00:00:00.000Z
 
 ---
 
-## 一、主畫面 3×4 電子紙排版與預設 20 sp 大字體
+## 一、主畫面 3×4 電子紙排版與大字體調整
 
 原版 `Saranomy/NoLauncher` 是深色背景、條列式小圖示清單，在 7 吋 300 DPI 電子紙上閱讀距離稍遠就會覺得字太細小、捲動也容易產生殘影。本次個人化版改採以下設計：
 
 - **純白高對比主題（`Theme.kt`）**：背景使用純白（`Color.White`）、卡片使用淺灰底（`#F6F6F6`）與灰／黑細框線，並將 `AndroidManifest.xml` 冷啟動主題設為 `Theme.DeviceDefault.Light.NoActionBar`，狀態列與導覽列同步為白底深色圖示。
 - **3 欄 × 4 列無動畫方格（`AppItem.kt`）**：
   - 關閉點擊水波紋（`indication = null`）與自由滑動（`userScrollEnabled = false`），改用底部「上一頁 / 頁碼 / 下一頁」分頁切換，消除拖曳殘影。
-  - 預設 App 名稱字體由最初的 `13 sp` 一路放大至 **`20 sp`**（行高 `1.22×`），搭配 `54.dp` 大圖示，雙行中文與英文混合名稱都能清晰不裁切。
+  - 預設 App 名稱字體最初放大至 `20 sp`，後來將系統全域 `font_scale` 調高至 `1.3` 後再收斂為 **`15 sp`**（行高 `1.22×`），搭配 `54.dp` 大圖示，雙行中文與英文混合名稱都能清晰不裁切。
 
 ![momoBOOK 客製化 NoLauncher 3x4 電子紙主畫面](./assets/nolauncher-home.png)
 
@@ -49,7 +49,7 @@ date_updated: 2026-11-29T00:00:00.000Z
 因此改把高頻率但不需要佔據桌面格位的控制項，全部集中到 `NoLauncher` 右上角齒輪（⚙）點擊後向下展開的 `DropdownMenu` 中（選單寬度加大至 `310.dp`，標題 `19 sp`、按鈕 `17–19 sp`、選單項目文字放大至 `20 sp` 以符合電子紙遠距閱讀清晰度）：
 
 - **即時字體調整區（置於選單最上方）**：
-  - 提供 `A-` / `預設(20)` / `A+` 微調按鈕（範圍 `14`–`26 sp`），以及 `16` / `20` / `22` / `24` 四顆快速切換鈕。
+  - 初期版本提供 `14`–`26 sp`（預設 `20 sp`）；後來配合全域系統 `font_scale` 調高至 `1.3`，將桌面字體區間同步收斂為 `11`–`22 sp`（`預設(15)`，快速鈕 `13` / `15` / `17` / `19`，`CURRENT_DEFAULTS_VER = 4`）。
   - 點擊後**無需重開機或關閉選單**，主畫面文字大小立即變化並寫入 `SharedPreferences`（`font_size_sp`）。
 - **工具與系統設定整合入口**：
   - **開啟 Magisk**：直接啟動 `com.topjohnwu.magisk`。
@@ -68,7 +68,7 @@ date_updated: 2026-11-29T00:00:00.000Z
 ### 1. 預設隱藏重複／維護類圖示
 
 既然右上角齒輪下拉選單與系統控制中心都已經有設定入口，主畫面格位就應該只留給日常會點開的閱讀器與工具：
-- 在 `NoLauncher.kt` 中透過版本化初始化旗標（`KEY_DEFAULTS_VER = 3`），首次升級或安裝時自動將以下五個套件加入隱藏清單（不覆蓋後續使用者手動取消隱藏的偏好）：
+- 在 `NoLauncher.kt` 中透過版本化初始化旗標（`KEY_DEFAULTS_VER`）遷移預設隱藏清單（不覆蓋後續使用者手動取消隱藏的偏好）：
   - `com.android.settings`（Android 系統設定）
   - `com.moan.setting`（momoBOOK 裝置設定）
   - `com.android.traceur`（`userdebug` 模式出現的系統追蹤）
@@ -90,7 +90,7 @@ date_updated: 2026-11-29T00:00:00.000Z
 
 ## 四、個人客製原始碼位置
 
-所有針對 `NoLauncher` 的改寫原始碼與編譯產物皆保留於本機工作目錄，後續若想調整欄數、圖示尺寸或新增快捷按鈕，可直接修改後以 `./gradlew assembleDebug && adb install -r ...` 熱更新：
+所有針對 `NoLauncher` 的改寫原始碼與編譯產物皆保留於本機工作目錄，後續若想調整欄數、圖示尺寸或新增快捷按鈕，可直接修改後以 `./gradlew assembleRelease && adb install -r app/build/outputs/apk/release/app-release.apk`（並視需要執行 `cmd package compile -m speed -f com.saranomy.nolauncher`）更新：
 
 - `launcher/NoLauncher/app/src/main/java/com/saranomy/nolauncher/NoLauncher.kt`
 - `launcher/NoLauncher/app/src/main/java/com/saranomy/nolauncher/AppItem.kt`

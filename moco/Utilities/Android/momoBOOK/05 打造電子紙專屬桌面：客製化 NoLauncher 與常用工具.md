@@ -10,7 +10,7 @@ tags:
 sidebar_position: 50
 sidebar_label: 05 客製化電子紙桌面與常用工具
 date_created: 2026-11-29T00:00:00.000Z
-date_updated: 2026-11-29T00:00:00.000Z
+date_updated: 2026-11-29T10:02:00.000Z
 ---
 
 # 打造電子紙專屬桌面：客製化 NoLauncher 與常用工具
@@ -23,34 +23,41 @@ momoBOOK 改成開放式之後，原本的書城首頁顯然不適合用來管�
 
 ## 客製化 E-Ink 3×4 NoLauncher 設計重點
 
-我們將 `Saranomy/NoLauncher` 複製至本機後，針對 Jetpack Compose UI 與系統行為做了五項調整：
+我們將 `Saranomy/NoLauncher` 複製至本機後，針對 Jetpack Compose UI、系統行為與資源佔用做了以下調整：
 
-1. **純白高對比電子紙主題（`Theme.kt`）**：改為純白背景、淺灰卡片與白底深色狀態列，並將 `AndroidManifest.xml` 冷啟動設為亮色主題以減少閃爍。
+1. **純白高對比電子紙主題（`Theme.kt`）**：改為純白背景、淺灰卡片與白底深色狀態列，並將 `AndroidManifest.xml` 冷啟動主題設為亮色主題以減少閃爍。
 2. **3 欄 × 4 列無動畫方格（`AppItem.kt`）**：關閉水波紋與自由滑動，搭配底部上下頁切換按鈕，避免 E-Ink 拖曳殘影。
-3. **廣播接收器生命週期修正（`NoLauncher.kt`）**：修正原版在 `onStop()` 提前註銷 `AppChangeReceiver` 導致背景安裝 App 不自動更新的問題，改至 `onDestroy()` 才註銷。
+3. **廣播接收器與生命週期修正（`NoLauncher.kt` / `AndroidManifest.xml`）**：移除 `AndroidManifest.xml` 重複的靜態 `<receiver>`，僅保留動態註冊直到 `onDestroy()` 才註銷，並補上 `PACKAGE_CHANGED` / `PACKAGE_REPLACED` 監聽，確保背景安裝、更新或 `pm enable/disable` 時桌面能即時單次重載。
+4. **降低 IPC、E-Ink 刷新與圖示記憶體（`NoLauncher.kt`）**：
+   - 以單次 `queryIntentActivities(ACTION_MAIN + CATEGORY_LAUNCHER)` 取代每次 `onResume()` 掃描全機套件並雙重呼叫 `getLaunchIntentForPackage()`；`onResume()` 若無增減直接跳過重建，且不再閃爍讀取圈圈（避免 E-Ink 多兩次局部刷新）。
+   - 改用 `lifecycleScope` 與 `withContext(Dispatchers.IO)`，圖示依顯示大小（`54.dp`）直接繪製而非保留原圖大尺寸 `ARGB_8888` bitmap，並在主執行緒同步更新及清理已移除套件的快取。
 
-> 💡 **個人化排版、字體設定與齒輪下拉選單**：針對 20 sp 大字體預設、右上角齒輪下拉選單、系統控制中心限制說明與完整實機截圖，請獨立參閱 **[[06 個人自訂設計：E-Ink 桌面排版、齒輪下拉選單與系統整合]]**。
+> 💡 **個人化排版、字體設定與齒輪下拉選單**：針對字體預設調整、右上角齒輪下拉選單、系統控制中心限制說明與實機截圖，請獨立參閱 **[[06 個人自訂設計：E-Ink 桌面排版、齒輪下拉選單與系統整合]]**。
 
 ---
 
 ## 本機編譯與設為預設桌面
 
-透過 Android SDK `build-tools;34.0.0`（`compileSdk 34` / `Java 17`）編譯並部署至裝置：
+透過 Android SDK `build-tools;34.0.0`（`compileSdk 34` / `Java 17`）以 **Release（R8 混淆縮減 + 資源壓縮 + `profileinstaller`）** 編譯並預先進行 AOT 編譯：
 
 ```bash
 # 安裝建置工具（若尚未安裝）
 sdkmanager --sdk_root="$HOME/Library/Android/sdk" "build-tools;34.0.0"
 
-# 編譯並安裝客製版 NoLauncher
+# 編譯 Release 版並安裝（使用 debug key 簽章以利直接覆蓋升級）
 cd launcher/NoLauncher
-./gradlew assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
+
+# 強制以 speed 模式 AOT 編譯，減少常駐記憶體與提升冷啟動速度
+adb shell "su -c 'cmd package compile -m speed -f com.saranomy.nolauncher'"
 
 # 設為系統預設 Home（搭配 bootstrap.rc 清空 ro.launcher.* 屬性）
 adb shell cmd package set-home-activity com.saranomy.nolauncher/.NoLauncher
 ```
 
-實測按下 `KEYCODE_HOME` 已可直接從 Google Play 商店或其他應用程式切回 `NoLauncher` 首頁。
+- **效能與記憶體實測**：改成 Release 版（APK 由 Debug 版約 15.2 MB 縮減為 **925 KB**）並經 `speed` AOT 編譯與程式瘦身後，`NoLauncher` 常駐記憶體 PSS 由原本 Debug 版的 **64.8 MB（64,841 KB）降至 38.5 MB（38,530 KB）**（降幅約 **41%**，其中 Java Heap 11.3 MB → 2.7 MB、Code PSS 22.1 MB → 8.5 MB）。
+- 實測按下 `KEYCODE_HOME` 已可直接從 Google Play 商店或其他應用程式切回 `NoLauncher` 首頁。
 
 ---
 
